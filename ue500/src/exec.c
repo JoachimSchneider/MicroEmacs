@@ -121,6 +121,12 @@
 /**END_OF_DEFINITION**/
 /*====================================================================*/
 
+/*====================================================================*/
+/* Module local variables                                             */
+/*====================================================================*/
+static int            mstore  = FALSE;  /* storing text to macro flag */
+static struct BUFFER  *bstore = NULL;   /* buffer to store macro text */
+/*====================================================================*/
 
 /*====================================================================*/
 /* Module local functions                                             */
@@ -405,7 +411,9 @@ int PASCAL NEAR docmd_ P3_(char *, cline /* command line to execute */,
      */
     MTC_docmd(("Push to `exexstr' `%s' ---> `%s'", execstr, oldestr));
     if ( *oldestr ) {
-        BUFCAT(execstr, " ");
+        if ( *execstr ) {
+            BUFCAT(execstr, " ");
+        }
         BUFCAT(execstr, oldestr);
     }
 
@@ -1097,7 +1105,6 @@ int PASCAL NEAR dobuf_ P3_(BUFFER *, bp /* buffer to execute */,
     PARG          *cur_arg    = NULL; /* current argument being filled */
     VDESC         vd;                 /* variable num/type */
     char          value[NSTRING];     /* evaluated argument */
-    char          dtv_str[NSTRING];   /* String following a directive */
     char          sav_estr[NSTRING];  /* `execstr' before directive */
 
     dobuf_RET_INIT;
@@ -1105,7 +1112,6 @@ int PASCAL NEAR dobuf_ P3_(BUFFER *, bp /* buffer to execute */,
     ZEROMEM(tkn);
     ZEROMEM(vd);
     ZEROMEM(value);
-    ZEROMEM(dtv_str);
     ZEROMEM(sav_estr);
 
     ASRT(NULL != bp);
@@ -1173,7 +1179,7 @@ int PASCAL NEAR dobuf_ P3_(BUFFER *, bp /* buffer to execute */,
             ++num_locals;
         }
 
-        /* if is a while directive, make a block... */
+        /* if it is a while directive, make a block... */
         /* One might also use `strstart("!while", eline)' here */
         if ( strstart("!wh", eline) ) {
             whtemp = (WHBLOCK *)ROOM( SIZEOF (WHBLOCK) );
@@ -1191,7 +1197,7 @@ failexit:       freewhile(scanner);
             scanner = whtemp;
         }
 
-        /* if is a BREAK directive, make a block... */
+        /* if it is a BREAK directive, make a block... */
         /* One might also use `strstart("!break", eline)' here */
         if ( strstart("!br", eline) ) {
             if ( scanner == NULL ) {
@@ -1321,7 +1327,7 @@ nxtscan:        /* on to the next line */
         }
 
         /* append the current command to the log file */
-        MTC_dobuf(("eline: `%s'", STR(eline)));
+        MTC_dobuf(("eline: `%s'", eline));
         /* only do this if we are debugging */
         if ( macbug && !mstore && (execlevel == 0) )  {
             if ( debug(bp, eline, &skipflag) == FALSE ) {
@@ -1403,9 +1409,16 @@ nxtscan:        /* on to the next line */
 
         /* now, execute directives */
         if ( dirnum != -1 ) {
-            MTC_dobuf(("Directive: `%s'", STR(eline)));
+            char  dtv_str[NSTRING];   /* String following a directive */
+
+            ZEROMEM(dtv_str);
+
+            MTC_dobuf(("Directive: `%s'", eline));
             /* skip past the directive */
             while ( *eline && *eline != ' ' && *eline != '\t' ) {
+                ++eline;
+            }
+            while ( *eline && ISSPACE(*eline) ) {
                 ++eline;
             }
 
@@ -1417,15 +1430,17 @@ nxtscan:        /* on to the next line */
              *
              * Joachim Schneider, Dec. 2025
              */
-            BUFCPY(dtv_str, rtrimstr(ltrimstr(eline)));
-            MTC_dobuf(("String following directive: `%s'", dtv_str));
-            MTC_dobuf(("Push to `exexstr' `%s' ---> `%s'", dtv_str, sav_estr));
-            BUFCPY(execstr, dtv_str);
-            if ( *sav_estr )  {
-                if ( *execstr ) {
-                    BUFCAT(execstr, " ");
+            if ( DFORCE != dirnum && DNOOP_ != dirnum ) {
+                BUFCPY(dtv_str, rtrimstr(eline));
+                MTC_dobuf(("String following directive: `%s'", dtv_str));
+                BUFCPY(execstr, dtv_str);
+                MTC_dobuf(("Push to `exexstr' `%s' ---> `%s'", dtv_str, sav_estr));
+                if ( *sav_estr )  {
+                    if ( *execstr ) {
+                        BUFCAT(execstr, " ");
+                    }
+                    BUFCAT(execstr, sav_estr);
                 }
-                BUFCAT(execstr, sav_estr);
             }
 
             switch ( dirnum ) {
@@ -1434,6 +1449,8 @@ nxtscan:        /* on to the next line */
                     if ( execlevel == 0 ) {
                         /* `execstr' changed by eval of IF-expr     */
                         MTC_dobuf(("execstr = `%s' --- before 'IF'", execstr));
+                        /* `macarg()' evaluates the first token of
+                         * execstr into tkn.  */
                         if ( macarg(tkn, SIZEOF(tkn)) != TRUE ) {
                             CLROOM(einit);
 
@@ -1454,6 +1471,8 @@ nxtscan:        /* on to the next line */
                     if ( execlevel == 0 ) {
                         /* `execstr' changed by eval of WHILE-expr  */
                         MTC_dobuf(("execstr = `%s' --- before 'WHILE'", execstr));
+                        /* `macarg()' evaluates the first token of
+                         * execstr into tkn.  */
                         if ( macarg(tkn, SIZEOF(tkn)) != TRUE ) {
                             CLROOM(einit);
 
@@ -1563,8 +1582,6 @@ nxtscan:        /* on to the next line */
                 case DENDWHILE:             /* ENDWHILE directive */
                     if ( execlevel ) {
                         --execlevel;
-
-                        goto onward;
                     } else {
 #if WINDOW_MSWIN
                         longop(TRUE);
@@ -1587,23 +1604,35 @@ nxtscan:        /* on to the next line */
 
                         /* reset the line pointer back.. */
                         lp = lback(whtemp->w_begin);
-
-                        goto onward;
                     }
+
+                    goto onward;
 
                 case DFORCE:                /* FORCE directive */
                     force = TRUE;
+
+                    break;
+
+                case DNOOP_:                /* NOOP directive */
+                    /* This is only to test new possible directives */
+
+                    break;
             }
         }
 
-        /* execute the statement */
-        MTC_dobuf(("docmd(%s)", fixnull(eline)));
+        /*============================================================*/
+        /* execute the statement:                                     */
+        /*============================================================*/
+        MTC_dobuf(("BEFORE docmd(%s) --- execstr: `%s'", eline, execstr));
         status = docmd(eline);
+        MTC_dobuf(("DONE   docmd(%s) --- Status = %s", eline,
+                   status ? "TRUE" : "FALSE"));
+        MTC_dobuf(("AFTER  docmd(%s) --- execstr: `%s'", eline, execstr));
+
         if ( force )  {
             status = TRUE;  /* force the status */
         }
-        /* append the current command to the log file */
-        MTC_dobuf(("%s", ". . . done"));
+        /*============================================================*/
 
         /* check for a command error */
         if ( status != TRUE ) {
@@ -1643,7 +1672,7 @@ onward: /* on to the next line */
         if ( skipflag ) {
             macbug = TRUE;
         }
-    }
+    } /* while ( lp != hlp && eexitflag == FALSE )  */
 
 eexec:  /* exit the current function */
     bp->b_exec -= 1;
@@ -1957,6 +1986,71 @@ exec1:
     while ( n-- > 0 ) {
         clexec = TRUE;                  /* in cline execution */
         status = dofile(fspec);
+        clexec = oldcle;                /* restore clexec flag */
+
+        if ( status != TRUE ) {
+            STATRET(status);
+        }
+    }
+
+    return (TRUE);
+}
+
+/* EXECFILE_R:
+ *
+ * Execute a series of commands in a file
+ * --- raw mode, i.e. file arg will *not*
+ * be cooked.
+ */
+
+int PASCAL NEAR execfile_r P2_(
+        int, f,
+        int, n
+    )
+/* default flag and numeric arg to pass on to file */
+{
+    REGISTER int  status  = FALSE;    /* return status of name query  */
+    char          fname[NSTRING];     /* name of file to execute      */
+    int           oldcle  = clexec;   /* save old clexec flag         */
+
+
+    ZEROMEM(fname);
+
+    if ( clexec ) {                     /* if we are non-interactive: */
+        /* grab token and advance past and evaluate token:  */
+        if ( macarg(fname, SIZEOF(fname)) != TRUE ) {
+            return FALSE;
+        }
+    } else        {
+#if WINDOW_MSWIN
+        /* special case: we want filenamedlg to refrain from stuffing a full
+         * pathname so that flook() can be put to use a few lines down the road...
+         */
+        if ( (status = filenamedlg(TEXT129, fname, NSTRING - 1, FALSE)) != TRUE )
+#else
+        {
+            char  prompt[NSTRING];
+            int   len = 0;
+
+            ZEROMEM(prompt);
+
+            len = strlen(TEXT129) - STRLEN(": ") + 1;
+/*                       "File to execute: " */
+            len = MIN2(len, SIZEOF(prompt));
+            xstrlcpy(prompt, TEXT129, len);
+            BUFCPY(fname, getfilname(prompt));
+        }
+        if ( ! *fname )   /* status initialized to FALSE */
+#endif
+        {
+            STATRET(status);
+        }
+    }
+
+    /* execute it:  */
+    while ( n-- > 0 ) {
+        clexec = TRUE;                  /* in cline execution */
+        status = dofile(fname);
         clexec = oldcle;                /* restore clexec flag */
 
         if ( status != TRUE ) {

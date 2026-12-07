@@ -278,6 +278,9 @@ CONST char * PASCAL NEAR gtfun P1_(CONST char *, fname)
         case UFFIND:
             RETURN ( fixnull( flook(arg1, TRUE, TRUE) ) );
 
+        case UFFINDX:
+            RETURN ( fixnull( flook(arg1, stol(arg2), stol(arg3)) ) );
+
         case UFGREATER:
             RETURN ( ltos( asc_int(arg1) > asc_int(arg2) ) );
 
@@ -600,7 +603,7 @@ CONST char * PASCAL NEAR gtenv P1_(CONST char *, vname)
             RETURN ( curbp->b_fname );
 
         case EVCMDHK:
-            RETURN ( fixnull( getfname(&cmdhook) ) );
+            RETURN ( fixnull(getfname(&cmdhook)) );
 
         case EVCMODE:
             RETURN ( int_asc(curbp->b_mode) );
@@ -650,6 +653,9 @@ CONST char * PASCAL NEAR gtenv P1_(CONST char *, vname)
 
         case EVDISPUNDO:
             RETURN ( ltos(dispundo) );
+
+        case EVEMACSRC:
+            RETURN ( fixnull(gtspathnam(1)) );
 
         case EVEOF:
             RETURN ( ltos(curwp->w_dotp == curbp->b_linep) );
@@ -856,10 +862,10 @@ CONST char * PASCAL NEAR gtenv P1_(CONST char *, vname)
             RETURN ( int_asc(curwp->w_ntrows) );
 
         case EVWRAPHK:
-            RETURN ( fixnull( getfname(&wraphook) ) );
+            RETURN ( fixnull(getfname(&wraphook)) );
 
         case EVWRITEHK:
-            RETURN ( fixnull( getfname(&writehook) ) );
+            RETURN ( fixnull(getfname(&writehook)) );
 
         case EVXPOS:
             RETURN ( int_asc(xpos) );
@@ -2092,19 +2098,24 @@ CONST char * PASCAL NEAR getval P1_(CONST char *, token)
 int PASCAL NEAR stol P1_(CONST char *, val)
 /* val: Value to check for stol */
 {
+    char  buf[NSTRING];
+
+    ZEROMEM(buf);
     ASRT(NULL != val);
 
+    BUFCPY(buf, val);
+    mklower(buf);
     /* check for logical values */
-    if ( val[0] == 'F' )  {
-        return (FALSE);
+    if ( buf[0] == 'f' )  {
+        return FALSE;
     }
 
-    if ( val[0] == 'T' )  {
-        return (TRUE);
+    if ( buf[0] == 't' )  {
+        return TRUE;
     }
 
     /* check for numeric truth (!= 0) */
-    return ( (asc_int(val) != 0) );
+    return (asc_int(buf) != 0) ? TRUE : FALSE;
 }
 
 /* LTOS:

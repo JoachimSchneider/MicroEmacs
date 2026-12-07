@@ -56,28 +56,28 @@ static NOSHARE CONST char *spathnam[] =
 # if   MSDOS || WINNT || WINXP || CYGWIN || DJGPP_DOS
 {
     "emacs.ini", "emacs.rc", "emacs.hlp", "\\sys\\public\\",
-    "\\usr\\bin\\", "\\bin\\", "\\"
+        "\\usr\\bin\\", "\\bin\\", "\\"
 };
 
 # else
 # if   OS2
 {
-    "emacs.rc", "emacs.hlp", "C:\\OS2\\SYSTEM\\", "C:\\OS2\\DLL\\",
-    "C:\\OS2\\BIN\\", "C:\\OS2\\", "\\"
+    "emacs.ini", "emacs.rc", "emacs.hlp", "C:\\OS2\\SYSTEM\\",
+        "C:\\OS2\\DLL\\", "C:\\OS2\\BIN\\", "C:\\OS2\\", "\\"
 };
 
 # else
 # if   b_IS_UNIX
 {
     "emacs.ini", ".emacsrc", "emacs.hlp", "/usr/local/",
-    "/usr/lib/"
+        "/usr/lib/"
 };
 
 # else
 # if   VMS
 {
     "emacs.ini", "emacs.rc", "emacs.hlp", "SYS$LOGIN:",
-    "MICROEMACS$LIB:"
+        "MICROEMACS$LIB:"
 };
 
 # else

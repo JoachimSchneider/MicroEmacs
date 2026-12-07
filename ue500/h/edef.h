@@ -80,7 +80,6 @@ DCLDEF NOSHARE int            sgarbf              INIT_(TRUE);          /* TRUE 
 DCLDEF NOSHARE int            mpresf              INIT_(FALSE);         /* TRUE if message in last line     */
 DCLDEF NOSHARE int            clexec              INIT_(FALSE);         /* command line execution flag      */
 DCLDEF NOSHARE int            terminchr           INIT_('\0');          /* terminator character             */
-DCLDEF NOSHARE int            mstore              INIT_(FALSE);         /* storing text to macro flag       */
 DCLDEF NOSHARE int            discmd              INIT_(TRUE);          /* display command flag             */
 DCLDEF NOSHARE int            disinp              INIT_(TRUE);          /* display input characters         */
 DCLDEF NOSHARE int            modeflag            INIT_(TRUE);          /* display modelines flag           */
@@ -102,7 +101,6 @@ DCLDEF NOSHARE int            ssave               INIT_(FALSE);         /* safe 
 #else
 DCLDEF NOSHARE int            ssave               INIT_(TRUE);          /* safe save flag                   */
 #endif
-DCLDEF NOSHARE struct BUFFER *bstore              INIT_(NULL);          /* buffer to store macro text to    */
 DCLDEF NOSHARE int            vtrow               INIT_(0);             /* Row location of SW cursor        */
 DCLDEF NOSHARE int            vtcol               INIT_(0);             /* Column location of SW cursor     */
 DCLDEF NOSHARE int            ttrow               INIT_(HUGENUM);       /* Row location of HW cursor        */
@@ -269,10 +267,10 @@ DCLDEF NOSHARE  DELTA         tapatled;           /* Reverse pattern delta struc
 DCLDEF NOSHARE CONST char     *dname[NOSZ_]
     INIT_({
         "if" _K_ "else" _K_ "endif" _K_ "goto" _K_ "return" _K_ "endm" _K_ "while" _K_ "endwhile" _K_
-        "break" _K_ "force"
+        "break" _K_ "force" _K_ "noop_"
     });
 /* directive lengths                                                    */
-CSTDEF NOSHARE short int  dname_len[NUMDIRS]  INIT_({ 2 _K_ 4 _K_ 5 _K_ 4 _K_ 6 _K_ 4 _K_ 5 _K_ 7 _K_ 5 _K_ 5 });
+CSTDEF NOSHARE short int  dname_len[NUMDIRS]  INIT_({ 2 _K_ 4 _K_ 5 _K_ 4 _K_ 6 _K_ 4 _K_ 5 _K_ 7 _K_ 5 _K_ 5 _K_ 4 });
 
 /*  var needed for macro debugging output */
 DCLDEF NOSHARE char           outline[NSTRING];   /* global string to hold debug line text  */

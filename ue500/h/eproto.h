@@ -2358,6 +2358,25 @@ typedef struct {
 
 
 /**********************************************************************/
+/*===== Directive definitions ========================================*/
+
+#define DIF             0
+#define DELSE           1
+#define DENDIF          2
+#define DGOTO           3
+#define DRETURN         4
+#define DENDM           5
+#define DWHILE          6
+#define DENDWHILE       7
+#define DBREAK          8
+#define DFORCE          9
+#define DNOOP_         10   /* This one is to test new possibilities  */
+
+#define NUMDIRS        11
+/**********************************************************************/
+
+
+/**********************************************************************/
 /***    global function prototypes                                  ***/
 /**********************************************************************/
 
@@ -2654,6 +2673,7 @@ EXTERN int PASCAL NEAR          yank DCL((int f, int n));
 EXTERN int PASCAL NEAR          yank_pop DCL((int f, int n));
 EXTERN int PASCAL NEAR          z000_dsp_args DCL((int f, int n));
 EXTERN int                      set_key DCL((KEYTAB *key, CONST char *name));
+EXTERN CONST char * PASCAL NEAR gtspathnam DCL((int index));
 EXTERN int                      xunlock DCL((char *fname));
 EXTERN KEYTAB *                 getbind DCL((int c));
 EXTERN LINE * PASCAL NEAR       lalloc DCL((int used));
@@ -2715,6 +2735,7 @@ EXTERN int PASCAL NEAR          entab DCL((int f, int n));
 EXTERN int PASCAL NEAR          execbuf DCL((int f, int n));
 EXTERN int PASCAL NEAR          execcmd DCL((int f, int n));
 EXTERN int PASCAL NEAR          execfile DCL((int f, int n));
+EXTERN int PASCAL NEAR          execfile_r DCL((int f, int n));
 EXTERN int PASCAL NEAR          execfunc DCL((int f, int n));
 EXTERN int PASCAL NEAR          execprg DCL((int f, int n));
 EXTERN int PASCAL NEAR          execproc DCL((int f, int n));

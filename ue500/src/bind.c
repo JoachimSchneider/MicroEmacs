@@ -1213,6 +1213,18 @@ int set_key P2_(KEYTAB *, key, CONST char *, name)
     return (FALSE);
 }
 
+/* GTSPATHNAM:
+ */
+CONST char * PASCAL NEAR gtspathnam P1_(int, index)
+/* index: Index of name to fetch out of the spathnam table  */
+{
+    if ( 0 > index || NPNAMES <= index )  {
+        return NULL;
+    } else                                {
+        return (spathnam[index]);
+    }
+}
+
 
 
 /**********************************************************************/

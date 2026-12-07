@@ -118,6 +118,7 @@ NOSHARE NBIND names[] =
     { "execute-buffer", execbuf },
     { "execute-command-line", execcmd },
     { "execute-file", execfile },
+    { "execute-file-r", execfile_r },
     { "execute-function", execfunc },
     { "execute-macro", ctlxe },
     { "execute-named-command", namedcmd },
@@ -246,6 +247,7 @@ NOSHARE NBIND names[] =
     { "show-files", showfiles },
     { "shrink-window", shrinkwind },
     { "source", execfile },
+    { "source-r", execfile_r },
     { "split-current-window", splitwind },
     { "store-procedure", storeproc },
 #if ( b_IS_UNIX && !DJGPP_DOS || VMS )
