@@ -1471,6 +1471,12 @@ int PASCAL NEAR svar P2_(VDESC *, var, CONST char *, value)
                     dispundo = stol(valueL);
                     break;
 
+                case EVEMACSRC:
+                    break;
+
+                case EVEOF:
+                    break;
+
                 case EVEXBHOOK:
                     set_key(&exbhook, valueL);
                     break;
@@ -1727,6 +1733,9 @@ int PASCAL NEAR svar P2_(VDESC *, var, CONST char *, value)
                     thisflag = saveflag;
                     break;
 
+                case EVTBUF:
+                    break;
+
                 case EVTIME:
                     break;
 
@@ -1781,7 +1790,7 @@ int PASCAL NEAR svar P2_(VDESC *, var, CONST char *, value)
                     ypos = asc_int(valueL);
                     break;
 
-                case EVTBUF:
+                default:
                     break;
             }
             break;
