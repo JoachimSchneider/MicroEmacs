@@ -407,8 +407,10 @@ EXTERN int  errno;
 #define UEMACS_FEATURE_SMART_EOW_NL     (1)
 #if MICROEMACS_COMPAT
 # define UEMACS_FEATURE_NEW_DISPHIGH    (0)
+# define UEMACS_FEATURE_CWD_STARTUP     (1)
 #else
 # define UEMACS_FEATURE_NEW_DISPHIGH    (1)
+# define UEMACS_FEATURE_CWD_STARTUP     (0)
 #endif
 /*....................................................................*/
 

@@ -929,21 +929,6 @@ execl(va_alist)
 #define PLAY    1               /*                playing             */
 #define RECORD  2               /*                recording           */
 
-/*===== Directive definitions ========================================*/
-
-#define DIF             0
-#define DELSE           1
-#define DENDIF          2
-#define DGOTO           3
-#define DRETURN         4
-#define DENDM           5
-#define DWHILE          6
-#define DENDWHILE       7
-#define DBREAK          8
-#define DFORCE          9
-
-#define NUMDIRS         10
-
 /*
  * PTBEG, PTEND, FORWARD, and REVERSE are all toggle-able values for routines
  * that need directions.

@@ -641,17 +641,24 @@ int PASCAL NEAR startup P1_(CONST char *, sfname)
          */
         fname = flook(spathnam[0], FALSE, FALSE);
     } else if ( '\0' == *sfname ) {
-        /* Local Startup File:  DON'T AUTOMATICALLY LOAD FROM
-         * - CURRENT DIRECTORY:
-         */
+        /* Local Startup File */
+#if ( UEMACS_FEATURE_CWD_STARTUP )
+        fname = flook(spathnam[1], TRUE, TRUE);
+#else
+        /* DON'T AUTOMATICALLY LOAD FROM CURRENT DIRECTORY: */
         fname = flook(spathnam[1], TRUE, FALSE);
+#endif
     } else                        {
         /* default the extention */
         BUFCPY(name, sfname);
         if ( sindex(name, ".") == 0 ) {
             BUFCAT(name, ".cmd");
         }
+#if ( UEMACS_FEATURE_CWD_STARTUP )
         fname = flook(name, TRUE, TRUE);
+#else
+        fname = flook(name, TRUE, FALSE);
+#endif
     }
 
     /* if it isn't around, don't sweat it */
@@ -669,15 +676,16 @@ int PASCAL NEAR startup P1_(CONST char *, sfname)
  *
  * LOOKUP ORDER:
  *
- *         if contains path:
+ *    if contains path:
  *
- *                 absolute
+ *        absolute
  *
- *         else
+ *    else
  *
- *                 HOME environment directory
- *                 all directories along PATH environment
- *                 directories in table from EPATH.H
+ *          - HOME environment directory
+ *          - current directory if `cflag' is set
+ *          - all directories along PATH environment
+ *          - directories in table from EPATH.H
  */
 CONST char * PASCAL NEAR flook P3_(CONST char *, fname, int, hflag, int, cflag)
 /* fname: Base file name to search for                  */
