@@ -818,8 +818,10 @@ VOID PASCAL NEAR edinit P1_(char *, bname /* name of buffer to initialize */)
 
     /* initialize some important globals */
 
-    readhook.k_ptr.fp = nullproc;       /* set internal hooks to OFF */
-    readhook.k_type = BINDFNC;
+    readhkbeg.k_ptr.fp = nullproc;       /* set internal hooks to OFF */
+    readhkbeg.k_type = BINDFNC;
+    readhkend.k_ptr.fp = nullproc;       /* set internal hooks to OFF */
+    readhkend.k_type = BINDFNC;
     wraphook.k_ptr.fp = wrapword;
     wraphook.k_type = BINDFNC;
     cmdhook.k_ptr.fp = nullproc;

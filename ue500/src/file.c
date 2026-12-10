@@ -271,7 +271,8 @@ int PASCAL NEAR getfile P2_(CONST char *, fname, int, lockfl)
  * Return the * final status of the read. Also called by the mainline,
  * to read in a * file specified on the command line as an argument. If
  * `hook' is TRUE * the command in $readhook is called after the buffer
- * is set up and before it is read.
+ * is set up and before it is read and the command in $readhookend is
+ * called after the buffer has been read.
  */
 int PASCAL NEAR readinx P5_(const char *, fname,
                             int,          lockfl,
@@ -322,7 +323,7 @@ int PASCAL NEAR readinx P5_(const char *, fname,
 
     /* let a user macro get hold of things...if he wants */
     if ( hook ) {
-        execkey_(&readhook, FALSE, 1, bp);
+        execkey_(&readhkbeg, FALSE, 1, bp);
     }
 
 #if     CRYPT
@@ -418,6 +419,12 @@ out:
         upmode();
     }
 #endif
+
+    /* let a user macro get hold of things...if he wants */
+    if ( hook ) {
+        execkey_(&readhkend, FALSE, 1, bp);
+    }
+
     if ( s == FIOERR || s == FIOFNF ) {         /* False if error.    */
         return (FALSE);
     }

@@ -790,8 +790,11 @@ CONST char * PASCAL NEAR gtenv P1_(CONST char *, vname)
         case EVRAM:
             RETURN ( int_asc((int)(envram / 1024l)) );
 
-        case EVREADHK:
-            RETURN ( fixnull(getfname(&readhook)) );
+        case EVREADHKBEG:
+            RETURN ( fixnull(getfname(&readhkbeg)) );
+
+        case EVREADHKEND:
+            RETURN ( fixnull(getfname(&readhkend)) );
 
         case EVREGION:
             RETURN ( getreg(result) );
@@ -1662,8 +1665,12 @@ int PASCAL NEAR svar P2_(VDESC *, var, CONST char *, value)
                 case EVRAM:
                     break;
 
-                case EVREADHK:
-                    set_key(&readhook, valueL);
+                case EVREADHKBEG:
+                    set_key(&readhkbeg, valueL);
+                    break;
+
+                case EVREADHKEND:
+                    set_key(&readhkend, valueL);
                     break;
 
                 case EVREGION:

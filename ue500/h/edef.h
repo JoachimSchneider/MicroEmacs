@@ -223,7 +223,8 @@ DCLDEF NOSHARE unsigned char  rpat[NPAT];         /* replacement pattern        
 
 /*  Various "Hook" execution variables  */
 
-DCLDEF NOSHARE KEYTAB         readhook;           /* executed on all file reads             */
+DCLDEF NOSHARE KEYTAB         readhkbeg;          /* executed on file reads before read     */
+DCLDEF NOSHARE KEYTAB         readhkend;          /* executed on file reads after read      */
 DCLDEF NOSHARE KEYTAB         wraphook;           /* executed when wrapping text            */
 DCLDEF NOSHARE KEYTAB         cmdhook;            /* executed before looking for a command  */
 DCLDEF NOSHARE KEYTAB         writehook;          /* executed on all file writes            */
