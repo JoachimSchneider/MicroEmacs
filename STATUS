@@ -1,3 +1,4 @@
+
 # SOF
 
 
@@ -2543,7 +2544,8 @@ y(n) = 2^(n+1) - 1, n = 11 ===> y = 2^12 - 1 = 4095
 - Document
   + emacs.ini
   + $emacsrc
-  + $readhookend
+  + $readhookb/*begin*/
+  + $readhooke/*nd*/
   + &findx
   + source-r
   + cmd/ue_text.rc
