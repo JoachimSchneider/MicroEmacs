@@ -2478,7 +2478,8 @@ EXTERN CONST char *             ectostr DCL((int ec));
 EXTERN char * PASCAL NEAR       copystr DCL((CONST char *));
 EXTERN CONST char * PASCAL NEAR envval DCL((int i));
 EXTERN CONST char * PASCAL NEAR fixnull DCL((CONST char *s));
-EXTERN CONST char * PASCAL NEAR flook DCL((CONST char *fname, int hflag, int cflag));
+EXTERN CONST char * PASCAL NEAR flookx DCL((CONST char *fname, int hflag, int cflag, int pflag, int tflag));
+#define flook(fn, hflag, cflag) flookx((fn), (hflag), (cflag), TRUE, TRUE)
 EXTERN CONST char * PASCAL NEAR funval DCL((int i));
 EXTERN char * PASCAL NEAR       getctext DCL((char *rline));
 EXTERN char * PASCAL NEAR       getffile DCL((char *fspec));

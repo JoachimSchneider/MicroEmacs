@@ -669,7 +669,7 @@ int PASCAL NEAR startup P1_(CONST char *, sfname)
     return ( dofile(fname) );
 }
 
-/* FLOOK:
+/* FLOOKX:
  *
  * Look up the existance of a file along the normal or PATH environment
  * variable.
@@ -684,13 +684,16 @@ int PASCAL NEAR startup P1_(CONST char *, sfname)
  *
  *          - HOME environment directory
  *          - current directory if `cflag' is set
- *          - all directories along PATH environment
- *          - directories in table from EPATH.H
+ *          - all directories along PATH environment if `pflag' is set
+ *          - directories in table from EPATH.H if `tflag' is set
  */
-CONST char * PASCAL NEAR flook P3_(CONST char *, fname, int, hflag, int, cflag)
+CONST char * PASCAL NEAR flookx P5_(CONST char *, fname, int, hflag,
+                                    int, cflag, int, pflag, int, tflag)
 /* fname: Base file name to search for                  */
 /* hflag: Look in the HOME environment variable first?  */
 /* cflag: Use current directory?                        */
+/* pflag: Use path?                                     */
+/* tflag: Use builtin table?                            */
 {
     static char         fspec[NFILEN];  /* RET: Full path spec / NULL */
     REGISTER char       *home = NULL;   /* path to home directory     */
@@ -781,35 +784,72 @@ CONST char * PASCAL NEAR flook P3_(CONST char *, fname, int, hflag, int, cflag)
     }
 
 #if ENVFUNC
-    /* get the PATH variable */
+    if ( pflag )  {
+        /* get the PATH variable */
 # if WMCS
-    path = getenv("OPT$PATH");
+        path = getenv("OPT$PATH");
 # else
 #  if OS2
-    path = getenv("DPATH");
+        path = getenv("DPATH");
 #  else
-    path = getenv("PATH");
+        path = getenv("PATH");
 #  endif
 # endif
-    if ( path != NULL && *path != '\0' )  {
-        while ( *path ) {
-            int l = 0;
+        if ( path != NULL && *path != '\0' )  {
+            while ( *path ) {
+                int l = 0;
 
-            /* build next possible file spec */
-            ZEROMEM(fspec);
+                /* build next possible file spec */
+                ZEROMEM(fspec);
 # if     TOS
-            while ( *path && (*path != PATHCHR) && (*path != ',') )
+                while ( *path && (*path != PATHCHR) && (*path != ',') )
 # else
-            while ( *path && (*path != PATHCHR) )
+                while ( *path && (*path != PATHCHR) )
 # endif
-            {
-                BUFCCAT(fspec, *path++);
-                l++;
+                {
+                    BUFCCAT(fspec, *path++);
+                    l++;
+                }
+                /* add a terminating dir separator if we need it */
+                if ( l > 0 && fspec[l - 1] != DIRSEPCHAR )  {
+                    BUFCCAT(fspec, DIRSEPCHAR);
+                }
+                BUFCAT(fspec, fname);
+
+                /* and try it out */
+                if ( ffropen(fspec) == FIOSUC ) {
+                    ffclose();
+
+                    return fspec;
+                }
+
+# if     TOS && MWC
+                if ( (*path == PATHCHR) || (*path == ',') )
+# else
+                if ( *path == PATHCHR )
+# endif
+                {
+                    ++path;
+                }
             }
-            /* add a terminating dir separator if we need it */
-            if ( l > 0 && fspec[l - 1] != DIRSEPCHAR )  {
-                BUFCCAT(fspec, DIRSEPCHAR);
+        }
+    }
+#endif  /* ENVFUNC */
+
+    if ( tflag )  {
+        /*============================================================
+         * look it up via the old table method
+         *------------------------------------------------------------
+         * spathnam[0]:             Global Startup File
+         * spathnam[1]:             Local Startup File
+         * spathnam[2]:             Help File
+         * spathnam[3:NPNAMES - 1]: Builtin Search Path
+         *============================================================*/
+        for ( i = 3; i < NPNAMES; i++ ) {
+            if ( !*spathnam[i] )  {
+                continue;
             }
+            BUFCPY(fspec, spathnam[i]);
             BUFCAT(fspec, fname);
 
             /* and try it out */
@@ -818,32 +858,6 @@ CONST char * PASCAL NEAR flook P3_(CONST char *, fname, int, hflag, int, cflag)
 
                 return fspec;
             }
-
-# if     TOS && MWC
-            if ( (*path == PATHCHR) || (*path == ',') )
-# else
-            if ( *path == PATHCHR )
-# endif
-            {
-                ++path;
-            }
-        }
-    }
-#endif  /* ENVFUNC */
-
-    /* look it up via the old table method */
-    for ( i = 3; i < NPNAMES; i++ ) {
-        if ( !*spathnam[i] && !cflag )  {
-            continue;
-        }
-        BUFCPY(fspec, spathnam[i]);
-        BUFCAT(fspec, fname);
-
-        /* and try it out */
-        if ( ffropen(fspec) == FIOSUC ) {
-            ffclose();
-
-            return fspec;
         }
     }
 

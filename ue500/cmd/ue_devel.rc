@@ -24,7 +24,7 @@ store-procedure readproc
         delete-mode VIEW
 !endm
 
-!force source-r &findx $emacsrc t f
+!force source-r &findx $emacsrc t f t t
 
 set $readhooke readproc
 

@@ -252,6 +252,8 @@ typedef struct UFUNC {
 # define MONAMIC        (1)
 # define DYNAMIC        (2)
 # define TRINAMIC       (3)
+# define TETNAMIC       (4)
+# define PENNAMIC       (5)
 
 static NOSHARE UFUNC  funcs[] =
 {
@@ -273,7 +275,7 @@ static NOSHARE UFUNC  funcs[] =
     { "equal",    DYNAMIC   },  /* logical equality check */
     { "exist",    MONAMIC   },  /* check if a file exists */
     { "find",     MONAMIC   },  /* look for a file on the path... */
-    { "findx",    TRINAMIC  },  /* look for a file on a restricted path... */
+    { "findx",    PENNAMIC  },  /* look for a file on a restricted path... */
     { "greater",  DYNAMIC   },  /* logical greater than */
     { "group",    MONAMIC   },  /* return group match in MAGIC mode */
     { "gtc",      NILNAMIC  },  /* get 1 emacs command */

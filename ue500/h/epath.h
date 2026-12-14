@@ -23,10 +23,7 @@
  * spathnam[0]:             Global Startup File
  * spathnam[1]:             Local Startup File
  * spathnam[2]:             Help File
- * spathnam[3:NPNAMES - 1]: Search Path for bind.c:flook(),
- *                          `""' would result in current directory, but
- *                          won't get activated as this case is
- *                          handled separately in flook().
+ * spathnam[3:NPNAMES - 1]: Search Path for bind.c:flook{,x}()
  *
  * - flook() is used in exec.c to execute command files. For some
  *   platforms (e.g.MSDOS, Windows, OS2) also to execute binaries.

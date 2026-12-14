@@ -140,11 +140,15 @@ CONST char * PASCAL NEAR gtfun P1_(CONST char *, fname)
     char          arg1[NSTRING];
     char          arg2[NSTRING];
     char          arg3[NSTRING];
+    char          arg4[NSTRING];
+    char          arg5[NSTRING];
     char          result[2 * NSTRING];
 
     ZEROMEM(arg1);
     ZEROMEM(arg2);
     ZEROMEM(arg3);
+    ZEROMEM(arg4);
+    ZEROMEM(arg5);
     ZEROMEM(result);
 
     ASRT(NULL != fname);
@@ -180,6 +184,18 @@ CONST char * PASCAL NEAR gtfun P1_(CONST char *, fname)
                 if ( macarg(arg3, SIZEOF(arg3)) != TRUE ) RETURN ( errorm );
 
                 MTC(("`%s': arg3 = (%s)", fname, arg3));
+                /* if needed, retrieve the fourth argument */
+                if ( funcs[fnum].f_type >= TETNAMIC ) {
+                    if ( macarg(arg4, SIZEOF(arg4)) != TRUE ) RETURN ( errorm );
+
+                    MTC(("`%s': arg4 = (%s)", fname, arg4));
+                    /* if needed, retrieve the fift argument */
+                    if ( funcs[fnum].f_type >= PENNAMIC ) {
+                        if ( macarg(arg5, SIZEOF(arg5)) != TRUE ) RETURN ( errorm );
+
+                        MTC(("`%s': arg5 = (%s)", fname, arg5));
+                    }
+                }
             }
         }
     }
@@ -279,7 +295,8 @@ CONST char * PASCAL NEAR gtfun P1_(CONST char *, fname)
             RETURN ( fixnull( flook(arg1, TRUE, TRUE) ) );
 
         case UFFINDX:
-            RETURN ( fixnull( flook(arg1, stol(arg2), stol(arg3)) ) );
+            RETURN ( fixnull( flookx(arg1, stol(arg2), stol(arg3),
+                                           stol(arg4), stol(arg5)) ) );
 
         case UFGREATER:
             RETURN ( ltos( asc_int(arg1) > asc_int(arg2) ) );
