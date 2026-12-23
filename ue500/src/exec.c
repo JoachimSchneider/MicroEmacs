@@ -139,13 +139,14 @@ static int PASCAL NEAR  debug DCL((BUFFER *bp, char *eline, int *skipflag));
 
 /* NAMEDCMD:
  *
- * Execute a named command (builtin function) even if it is not bound
+ * Execute a named command (builtin function or macro) even if it is
+ * not bound
  */
 int PASCAL NEAR namedcmd P2_(int, f, int, n)
 /* command arguments [passed through to command executed] */
 {
     ue_fnc_T  kfunc   = NULL;   /* ptr to the function to execute */
-    BUFFER    *bp     = NULL;
+    BUFFER    *bp     = NULL;   /* ptr to buffer to execute       */
     char      buffer[NSTRING];  /* buffer to store function name  */
     int       status  = 0;
 
@@ -174,6 +175,8 @@ int PASCAL NEAR namedcmd P2_(int, f, int, n)
             /* Is it a macro? Construct its buffer name and find the
              * pointer to that buffer:  */
             if ( ( bp = bfind(procbfn(buffer), FALSE, 0) ) == NULL )  {
+                MTC(("`%s' is NOT a macro", buffer));
+
                 return FALSE;
             }
         }
@@ -195,6 +198,7 @@ int PASCAL NEAR namedcmd P2_(int, f, int, n)
             /* Is it a macro? Construct its buffer name and find the
              * pointer to that buffer:  */
             if ( ( bp = bfind(procbfn(buffer), FALSE, 0) ) == NULL )  {
+                MTC(("`%s' is NOT a macro", buffer));
                 mlwrite(TEXT244, buffer);
 /*                      "%%No such function as '%s'" */
 

@@ -382,6 +382,7 @@ store-procedure do-newline
 
 ;-------------------------------------------------------------------------------
 macro-to-key do-newline-and-indent  ^M
+writehook-append trim-buffer
 macro-to-key do-newline             ^J
 macro-to-key toggle-overw           FNC
 ;macro-to-key toggle-raw-nl          ^~x20

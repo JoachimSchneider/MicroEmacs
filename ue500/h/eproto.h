@@ -1682,6 +1682,16 @@ CASRT(MIN_ULONG_SIZE <= sizeof(ulong_t)); /* e.g. not a 48-Bit System */
 /**********************************************************************/
 
 
+
+/**********************************************************************/
+/* ===== Common Constants, Data Types and Function Declarations ===== */
+/**********************************************************************/
+
+#define NVSIZE  16              /* max #chars in a var name           */
+#define MAXSYM  32              /* max # chars in symbol to expand    */
+#define MINFLEN 3               /* min # chars to match &func         */
+
+
 /**********************************************************************/
 /* colors respresented as parameters to WORDs and Screen positions */
 

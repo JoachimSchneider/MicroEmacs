@@ -255,6 +255,10 @@ typedef struct UFUNC {
 # define TETNAMIC       (4)
 # define PENNAMIC       (5)
 
+/*  Function name table
+ *
+ *      These names must be unique in the first MINFLEN characters.
+ */
 static NOSHARE UFUNC  funcs[] =
 {
     { "abbrev",   MONAMIC   },  /* look up abbreviation */
@@ -275,7 +279,7 @@ static NOSHARE UFUNC  funcs[] =
     { "equal",    DYNAMIC   },  /* logical equality check */
     { "exist",    MONAMIC   },  /* check if a file exists */
     { "find",     MONAMIC   },  /* look for a file on the path... */
-    { "findx",    PENNAMIC  },  /* look for a file on a restricted path... */
+    { "fnd",      PENNAMIC  },  /* look for a file on a restricted path... */
     { "greater",  DYNAMIC   },  /* logical greater than */
     { "group",    MONAMIC   },  /* return group match in MAGIC mode */
     { "gtc",      NILNAMIC  },  /* get 1 emacs command */

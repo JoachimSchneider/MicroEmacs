@@ -972,49 +972,62 @@ KEYTAB *getbind P1_(int, c)
 /* GETFNAME:
  *
  * This function takes a ptr to KEYTAB entry and gets the name
- * associated with it
+ * associated with it.
  */
 CONST char * PASCAL NEAR getfname P1_(KEYTAB *, key)
 /* key: Key binding to return a name of */
 {
-    REGISTER ue_fnc_T func;     /* ptr to the requested function */
-    REGISTER NBIND *nptr;       /* pointer into the name binding table */
-    REGISTER BUFFER *bp;        /* ptr to buffer to test */
-    REGISTER BUFFER *kbuf;      /* ptr to requested buffer */
+    static char res[NBUFN];
+
+    ZEROMEM(res);
 
     /* if this isn't a valid key, it has no name */
-    if ( key == NULL )
-        return (NULL);
+    if ( key == NULL )  {
+        return NULL;
+    }
 
     /* skim through the binding table, looking for a match */
     if ( key->k_type == BINDFNC ) {
-        func = key->k_ptr.fp;
+        /* ptr to the requested function: */
+        REGISTER ue_fnc_T func  = key->k_ptr.fp;
+        /* ptr into the name binding tab: */
+        REGISTER NBIND    *nptr = NULL;
+
         nptr = &names[0];
-        while ( nptr->n_func != NULL ) {
-            if ( nptr->n_func == func )
-                return (nptr->n_name);
+        while ( nptr->n_func != NULL )  {
+            if ( nptr->n_func == func ) {
+                BUFCPY(res, nptr->n_name);
+
+                return res;
+            }
 
             ++nptr;
         }
 
-        return (NULL);
+        return NULL;
     }
 
     /* skim through the buffer list looking for a match */
     if ( key->k_type == BINDBUF ) {
-        kbuf = key->k_ptr.buf;
-        bp = bheadp;
-        while ( bp ) {
-            if ( bp == kbuf )
-                return (bp->b_bname);
+        /* ptr to requested buffer:   */
+        REGISTER BUFFER *kbuf = key->k_ptr.buf;
+        /* ptr to buffer to test:     */
+        REGISTER BUFFER *bp   = bheadp;
+
+        while ( bp )  {
+            if ( bp == kbuf ) {
+                BUFCPY(res, bfnproc(bp->b_bname));
+
+                return res;
+            }
 
             bp = bp->b_bufp;
         }
 
-        return (NULL);
+        return NULL;
     }
 
-    return (NULL);
+    return NULL;
 }
 
 /* FNCMATCH:

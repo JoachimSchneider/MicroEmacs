@@ -894,10 +894,7 @@ execl(va_alist)
 #define KBLOCK  250             /* sizeof kill buffer chunks          */
 #define NRING   16              /* # of buffers in kill ring          */
 #define NBLOCK  16              /* line block chunk size              */
-#define NVSIZE  16              /* max #chars in a var name           */
 #define NMARKS  16              /* number of marks                    */
-#define MAXSYM  32              /* max # chars in symbol to expand    */
-#define MINFLEN 3               /* min # chars to match &func         */
 
 #define CTRF    0x0100          /* Control flag, or'ed in             */
 #define META    0x0200          /* Meta flag, or'ed in                */
