@@ -3423,6 +3423,92 @@ CONST char *gettmpbufnam P0_()
 
 
 /*--------------------------------------------------------------------*/
+/* Routines related to the TEXT data structure                        */
+/*--------------------------------------------------------------------*/
+TEXT * newTEXT P0_()
+{
+    TEXT  *res  = (TEXT *)XROOM(SIZEOF(*res));
+
+    res->next = res;
+    res->prev = res;
+    res->line = NULL;
+
+    return res;
+}
+
+VOID  appendTEXT P3_(TEXT *, text, CONST char *, line, int, l)
+{
+    TEXT  *node = NULL;
+
+    ASRT(NULL != text);
+
+    node  = (TEXT *)XROOM(SIZEOF(*node));
+    node->line  = xstrldup(line, l);
+    text->prev->next  = node;
+    node->prev        = text->prev;
+    node->next        = text;
+    text->prev        = node;
+
+    return;
+}
+
+int removeTEXT P1_(TEXT *, text)
+{
+    TEXT  *node = NULL;
+
+    ASRT(NULL != text);
+
+    node  = text->prev;
+    if ( node == text ) {
+        return FALSE;
+    } else              {
+        node->prev->next  = text;
+        text->prev        = node->prev;
+
+        CLROOM(node->line);
+        CLROOM(node);
+
+        return TRUE;
+    }
+}
+
+VOID  delTEXT P1_(TEXT *, text)
+{
+    if ( NULL == text ) {
+        return;
+    }
+    while ( removeTEXT(text) )  {
+        /**EMPTY**/
+    }
+    CLROOM(text);
+
+    return;
+}
+
+TEXT  *cpyTEXT P1_(BUFFER *, bp)
+{
+    TEXT  *res  = newTEXT();
+
+    if ( NULL != bp ) {
+        LINE  *hlp  = bp->b_linep;  /* pointer to line header */
+        LINE  *lp   = lforw(hlp);   /* pointer to line        */
+
+        /* eproto.h: `All text is kept in circularly linked lists of
+         *           "LINE" structures' */
+        while ( lp != hlp ) {
+            appendTEXT(res, ltext(lp), get_lused(lp) + 1);
+            lp = lforw(hlp);
+        }
+    }
+
+    return res;
+}
+
+
+/*--------------------------------------------------------------------*/
+
+
+/*--------------------------------------------------------------------*/
 /* We want to use a working `assert' inside of some of these
  * functions therefor we use the following construct:
  */
@@ -4394,7 +4480,7 @@ static char * PASCAL NEAR filter_undent P3_(CONST char *, rstart,
 
 
 /*====================================================================*/
-/* The actual transormation routines:                                 */
+/* The actual transformation routines:                                */
 /*====================================================================*/
 
 int PASCAL NEAR trRegFill P2_(int, f, int, n)

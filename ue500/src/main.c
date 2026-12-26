@@ -117,6 +117,7 @@ COMMON unsigned int _stklen = 10000;
 #if     TEST_UEMACS
 static int run_uemacs_test(int argc, char *argv[])
 {
+#if ( 0 )
     char buf0[NSTRING];
     char buf1[NSTRING];
 
@@ -126,6 +127,28 @@ static int run_uemacs_test(int argc, char *argv[])
     fprintf(stdout, "ltrimstr = `%s', rtrimstr = `%s'\n", buf0, buf1);
 
     return 0;
+#else
+#if ( 1 )
+    TEXT  *text = newTEXT();
+    TEXT  *next = NULL;
+    int   i     = 0;
+
+    while ( ++i < argc )  {
+        appendTEXT(text, argv[i], 0);
+    }
+    removeTEXT(text);
+
+    next  = text->next;
+    while ( next != text )  {
+        fprintf(stdout, "<%s>\n", next->line);
+        next  = next->next;
+    }
+    delTEXT(text);
+
+    return 0;
+#else
+#endif
+#endif
 }
 
 int main(int argc, char *argv[])
@@ -1283,7 +1306,7 @@ char * PASCAL NEAR bytecopy P3_(char *,       dst,
 /* dst:     Destination of copied string        */
 /* src:     Source                              */
 /* maxlen:  Maximum string (not buffer!) length */
-#if ( 0 ) /* Old implemantation: New implementation handles overlap and
+#if ( 0 ) /* Old implementation: New implementation handles overlap and
            * is more defensive  */
 {
     char *dptr;                         /* ptr into dst */
@@ -1307,7 +1330,8 @@ char * PASCAL NEAR bytecopy P3_(char *,       dst,
  *
  * Make another copy of the argument.
  */
-char * PASCAL NEAR copystr P1_(CONST char *, sp /* string to copy */)
+char * PASCAL NEAR copystr_ P3_(CONST char *, sp /* string to copy */,
+                                CONST char *, file, int, line)
 {
     char  *dp = NULL;   /* copy of string */
 
@@ -1318,8 +1342,45 @@ char * PASCAL NEAR copystr P1_(CONST char *, sp /* string to copy */)
     /* make room!
      * Bail out on error: Old version returned NULL.
      */
-    ASRT(NULL !=(dp = ROOM(STRLEN(sp) + 1)));
+    dp = xroom(STRLEN(sp) + 1, file, line);
     xstrcpy(dp, sp);  /**UNSAFE_OK**/
+
+    return (dp);
+}
+
+/* COPYSTRL:
+ *
+ * Make another copy of the argument restricted to buffer size l.
+ */
+char * PASCAL NEAR copystrl_  P4_(CONST char *, sp /* string to copy */,
+                                  int,          l  /* size of allocated
+                                                    * buffer  */,
+                                  CONST char *, file, int, line)
+{
+    char  *dp = NULL;   /* copy of string */
+    int   i   = 0;
+
+    if ( NULL == sp ) {
+        return NULL;
+    }
+
+    if ( 0 >= l ) {
+        return copystr_(sp, file, line);
+    }
+
+    /* make room!
+     * Bail out on error: Old version returned NULL.
+     */
+    dp = xroom(l, file, line);
+    for ( i = 0; i < l - 1; i++ ) {
+        char  c = sp[i];
+
+        if ( '\0' == c )  {
+            break;
+        }
+        dp[i] = c;
+    }
+    dp[i] = '\0';
 
     return (dp);
 }

@@ -17,11 +17,13 @@ HDIR = ../../h
 ##
 OPTFLAGS = -fno-strict-aliasing
 #WARNFLAGS = -Wall
+
 #DEFINES   = -DTEST_UEMACS=1
 #DEFINES   = -DUEMACS_DEBUG_XMALLOC_USE_LIST
 #DEFINES   = -DUSE_NOBLOCK_READ=1
 #DEFINES   = -DUEMACS_DEBUG_XMALLOC_FREE_OFF
 DEFINES   = -DOPT_CODE_LEVEL=2
+
 WARNFLAGS = -Wall -Wno-unused-variable
 #WARNFLAGS = -Wall -Wno-unused-local-typedefs
 ##

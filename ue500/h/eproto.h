@@ -607,7 +607,8 @@ EXTERN int CDECL NEAR xasprintf DCL((char **ret, CONST char *fmt, ...));
 /* resulting string and return this string or NULL on error.    */
 EXTERN CONST char * CDECL NEAR yasprintf DCL((CONST char *fmt, ...));
 
-#define xstrdup copystr
+#define xstrdup   copystr
+#define xstrldup  copystrl
 
 EXTERN char * PASCAL NEAR xstrtok_r DCL((char *str, CONST char *sep,
                                          char **next));
@@ -1992,6 +1993,47 @@ typedef struct  BUFFER {
     long            undo_count;         /* # of undo operations stacked */
     long            last_access;        /* time of last access          */
 }       BUFFER;
+
+
+/*
+ * This data structure is used internally to store texts e.g.
+ * macro definitions.
+ */
+typedef struct TEXT {
+    struct TEXT *prev;
+    struct TEXT *next;
+    char        *line;
+}       TEXT;
+
+EXTERN TEXT * newTEXT     DCL((void));        /* Constructor      */
+EXTERN TEXT * cpyTEXT     DCL((BUFFER *bp));  /* Copy Constructor */
+EXTERN VOID   delTEXT     DCL((TEXT *text));  /* Destructor       */
+EXTERN VOID   appendTEXT  DCL((TEXT *text, CONST char *line, int l));
+EXTERN int    removeTEXT  DCL((TEXT *text));
+
+/*======================================================================
+ *
+ * The text is stored in a double linked circular list with an empty
+ * start (and end) node:
+ *
+ *                            ------------
+ *                            |  Start   |
+ *                            |..........|
+ *         ------------------>|  line x--|-----------> NULL
+ *         |       -----------|--prev-x  |<--------------------------
+ *         |       |          |  next x--|-----------               |
+ *         |       |          ------------          |               |
+ *         |       |                                |               |
+ *         |       |                                |               |
+ *         |       V                                V               |
+ *         |  -----------                      ------------         |
+ *         |  |  line x--|--> "Ab"             |  line x--|--> "Cd" |
+ *         |  |  prev x--|-------------------->|  prev x--|----------
+ *         ---|--next x  |<--------------------|--next x  |
+ *            ------------                     ------------
+ *
+ *====================================================================*/
+
 /**********************************************************************/
 EXTERN int PASCAL NEAR  get_b_doto_ DCL((BUFFER *bp,
                                          CONST char *fnam, int lno));
@@ -2485,7 +2527,10 @@ EXTERN char *                   dolock DCL((CONST char *fname));
 EXTERN char * PASCAL NEAR       bytecopy DCL((char *dst, CONST char *src, int maxlen));
 EXTERN char * PASCAL NEAR       getecnam DCL((int c, char *seq, int seqsiz));
 EXTERN CONST char *             ectostr DCL((int ec));
-EXTERN char * PASCAL NEAR       copystr DCL((CONST char *));
+EXTERN char * PASCAL NEAR       copystr_  DCL((CONST char *,      CONST char *, int));
+EXTERN char * PASCAL NEAR       copystrl_ DCL((CONST char *, int, CONST char *, int));
+#define copystr(s)              copystr_((s),       __FILE__, __LINE__)
+#define copystrl(s, l)          copystrl_((s), (l), __FILE__, __LINE__)
 EXTERN CONST char * PASCAL NEAR envval DCL((int i));
 EXTERN CONST char * PASCAL NEAR fixnull DCL((CONST char *s));
 EXTERN CONST char * PASCAL NEAR flookx DCL((CONST char *fname, int hflag, int cflag, int pflag, int tflag));
