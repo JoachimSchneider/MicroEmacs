@@ -3497,7 +3497,7 @@ TEXT  *cpyTEXT P1_(BUFFER *, bp)
          *           "LINE" structures' */
         while ( lp != hlp ) {
             appendTEXT(res, ltext(lp), get_lused(lp) + 1);
-            lp = lforw(hlp);
+            lp = lforw(lp);
         }
     }
 
@@ -3523,7 +3523,32 @@ long  getlnoTEXT P2_(TEXT *, text, TEXT *, curln)
 
     return 0;
 }
+/*--------------------------------------------------------------------*/
 
+
+/*--------------------------------------------------------------------*/
+/* Helper routines related to buffers                                 */
+/*--------------------------------------------------------------------*/
+LINE *  getlineBUFFER P2_(BUFFER *, bp, long, lno)
+{
+    LINE  *res  = NULL;
+
+    ASRT(NULL != bp);
+
+    if ( 0 >= lno ) {
+        return NULL;
+    }
+    res = bp->b_linep;
+    res = lforw(res);
+    while ( res != bp->b_linep )  {
+        if ( 0 == --lno ) {
+            return res;
+        }
+        res = lforw(res);
+    }
+
+    return NULL;
+}
 /*--------------------------------------------------------------------*/
 
 

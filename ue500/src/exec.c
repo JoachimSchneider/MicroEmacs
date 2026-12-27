@@ -1076,6 +1076,7 @@ int PASCAL NEAR execbuf P2_(int, f, int, n)
           dobuf_CALL_LEVEL_--;                                \
           execlevel = 0;                                      \
           freewhile(whlist);                                  \
+          delTEXT(pgmtxt);                                    \
                                                               \
           return dobuf_RET_res_;                              \
   } while ( 0 )
@@ -1089,9 +1090,6 @@ int PASCAL NEAR dobuf_ P3_(BUFFER *, bp /* buffer to execute */,
                            CONST char *, file, int, line)
 {
     REGISTER int  status      = 0;    /* status return */
-    REGISTER LINE *lp         = NULL; /* pointer to line to execute */
-    REGISTER LINE *hlp        = NULL; /* pointer to line header */
-    REGISTER LINE *glp        = NULL; /* line to goto */
     LINE          *mp         = NULL; /* Macro line storage temp */
     int           dirnum      = 0;    /* directive index */
     int           linlen      = 0;    /* length of line to execute */
@@ -1113,6 +1111,9 @@ int PASCAL NEAR dobuf_ P3_(BUFFER *, bp /* buffer to execute */,
     VDESC         vd;                 /* variable num/type */
     char          value[NSTRING];     /* evaluated argument */
     char          sav_estr[NSTRING];  /* `execstr' before directive */
+    TEXT          *pgmtxt     = NULL; /* program text */
+    TEXT          *pgmln      = NULL; /* program line to execute */
+    TEXT          *pgmgt      = NULL; /* program line to goto */
 
     dobuf_RET_INIT;
 
@@ -1144,15 +1145,15 @@ int PASCAL NEAR dobuf_ P3_(BUFFER *, bp /* buffer to execute */,
 
     /* scan the buffer to execute, building WHILE header blocks and counting
      * local variables */
-    hlp = bp->b_linep;
-    lp = lforw(hlp);
+    pgmtxt  = cpyTEXT(bp);
+    pgmln = pgmtxt->next;
     /* eproto.h: `All text is kept in circularly linked lists of
      *           "LINE" structures' */
-    while ( lp != hlp ) {
+    while ( pgmln != pgmtxt ) {
         /* scan the current line */
-        eline = ltext(lp);
+        eline = pgmln->line;
         MTC_dobuf(("eline: `%s'", STR(eline)));
-        i = get_lused(lp);
+        i = STRLEN(eline);
 
         /* trim leading whitespace */
         while ( i > 0 && (*eline == ' ' || *eline == '\t') ) {
@@ -1192,13 +1193,14 @@ int PASCAL NEAR dobuf_ P3_(BUFFER *, bp /* buffer to execute */,
             whtemp = (WHBLOCK *)ROOM( SIZEOF (WHBLOCK) );
             if ( whtemp == NULL ) {
 noram:
-                errormesg(TEXT119, bp->b_bname, getlinenum(bp, lp));
+                errormesg(TEXT119,
 /*                        "%%Out of memory during while scan" */
+                          bp->b_bname, getlnoTEXT(pgmtxt, pgmln));
 failexit:       freewhile(scanner);
 
                 goto eabort;
             }
-            whtemp->w_begin = lp;
+            whtemp->w_begin = pgmln;
             whtemp->w_type = BTWHILE;
             whtemp->w_next = scanner;
             scanner = whtemp;
@@ -1208,15 +1210,16 @@ failexit:       freewhile(scanner);
         /* One might also use `strstart("!break", eline)' here */
         if ( strstart("!br", eline) ) {
             if ( scanner == NULL ) {
-                errormesg(TEXT120, bp->b_bname, getlinenum(bp, lp));
+                errormesg(TEXT120,
 /*                        "%%!BREAK outside of any !WHILE loop" */
+                          bp->b_bname, getlnoTEXT(pgmtxt, pgmln));
 
                 goto failexit;
             }
             if ( NULL == (whtemp = (WHBLOCK *)ROOM( SIZEOF (WHBLOCK))) )  {
                 goto noram;
             }
-            whtemp->w_begin = lp;
+            whtemp->w_begin = pgmln;
             whtemp->w_type = BTBREAK;
             whtemp->w_next = scanner;
             scanner = whtemp;
@@ -1225,15 +1228,16 @@ failexit:       freewhile(scanner);
         /* if it is an endwhile directive, record the spot... */
         if ( strstart("!endw", eline) ) {
             if ( scanner == NULL ) {
-                errormesg(TEXT121, bp->b_bname, getlinenum(bp, lp));
+                errormesg(TEXT121,
 /*                        "%%!ENDWHILE with no preceding !WHILE" */
+                          bp->b_bname, getlnoTEXT(pgmtxt, pgmln));
 
                 goto failexit;
             }
             /* move top records from the scanner list to the whlist until we
              * have moved all BREAK records and one WHILE record */
             do {
-                scanner->w_end = lp;
+                scanner->w_end = pgmln;
                 whtemp = whlist;
                 whlist = scanner;
                 scanner = scanner->w_next;
@@ -1242,13 +1246,14 @@ failexit:       freewhile(scanner);
         }
 
 nxtscan:        /* on to the next line */
-        lp = lforw(lp);
+        pgmln = pgmln->next;
     }
 
     /* while and endwhile should match! */
     if ( scanner != NULL ) {
-        errormesg(TEXT122, bp->b_bname, getlinenum(bp, lp));
+        errormesg(TEXT122,
 /*                "%%!WHILE with no matching !ENDWHILE" */
+                  bp->b_bname, getlnoTEXT(pgmtxt, pgmln));
 
         goto failexit;
     }
@@ -1266,7 +1271,7 @@ nxtscan:        /* on to the next line */
     ut = (UTABLE *)ROOM( SIZEOF (UTABLE) + num_locals * SIZEOF (UVAR) );
     if ( ut == (UTABLE *)NULL ) {
         errormesg("%%Out of memory allocating locals", bp->b_bname,
-                  getlinenum(bp, lp));
+                  getlnoTEXT(pgmtxt, pgmln));
         bp->b_exec -= 1;
 
         dobuf_RET(FALSE);
@@ -1308,19 +1313,19 @@ nxtscan:        /* on to the next line */
     BUFCPY(sav_estr, rtrimstr(ltrimstr(execstr)));
 
     /* starting at the beginning of the buffer */
-    hlp = bp->b_linep;
-    lp = lforw(hlp);
-    while ( lp != hlp && eexitflag == FALSE ) {
+    pgmln = pgmtxt->next;
+    while ( pgmln != pgmtxt && eexitflag == FALSE ) {
         /* allocate eline and copy macro line to it */
-        linlen = get_lused(lp);
-        if ( ( einit = eline = ROOM(linlen+1) ) == NULL ) {
-            errormesg(TEXT123, bp->b_bname, getlinenum(bp, lp));
+        linlen = STRLEN(pgmln->line);
+        if ( ( einit = eline = ROOM(linlen + 1) ) == NULL ) {
+            errormesg(TEXT123,
 /*                    "%%Out of Memory during macro execution" */
+                      bp->b_bname, getlnoTEXT(pgmtxt, pgmln));
             bp->b_exec -= 1;
 
             goto freeut;
         }
-        bytecopy(eline, ltext(lp), linlen);
+        bytecopy(eline, pgmln->line, linlen);
         /* eline[linlen] = 0; /o make sure it ends:
          * Handled by bytecopy o/ */
 
@@ -1339,8 +1344,9 @@ nxtscan:        /* on to the next line */
         /* only do this if we are debugging */
         if ( macbug && !mstore && (execlevel == 0) )  {
             if ( debug(bp, eline, &skipflag) == FALSE ) {
-                errormesg(TEXT54, bp->b_bname, getlinenum(bp, lp));
+                errormesg(TEXT54,
 /*                        "[Macro aborted]" */
+                          bp->b_bname, getlnoTEXT(pgmtxt, pgmln));
 
                 goto eabort;
             }
@@ -1359,8 +1365,9 @@ nxtscan:        /* on to the next line */
 
             /* and bitch if it's illegal */
             if ( dirnum == NUMDIRS ) {
-                errormesg(TEXT124, bp->b_bname, getlinenum(bp, lp));
+                errormesg(TEXT124,
 /*                        "%%Unknown Directive" */
+                          bp->b_bname, getlnoTEXT(pgmtxt, pgmln));
 
                 goto eabort;
             }
@@ -1382,8 +1389,9 @@ nxtscan:        /* on to the next line */
             /* allocate the space for the line */
             linlen = STRLEN(eline);
             if ( ( mp = lalloc(linlen) ) == NULL )  {
-                errormesg(TEXT125, bp->b_bname, getlinenum(bp, lp));
+                errormesg(TEXT125,
 /*                        "Out of memory while storing macro" */
+                          bp->b_bname, getlnoTEXT(pgmtxt, pgmln));
 
                 goto eabort;
             }
@@ -1395,8 +1403,9 @@ nxtscan:        /* on to the next line */
 
             /* attach the line to the end of the buffer */
             if ( NULL == bstore ) {
-                errormesg(TEXT113, bp->b_bname, getlinenum(bp, lp));
+                errormesg(TEXT113,
 /*                        "Can not create macro"  */
+                          bp->b_bname, getlnoTEXT(pgmtxt, pgmln));
 
                 goto eabort;
             }
@@ -1502,21 +1511,22 @@ nxtscan:        /* on to the next line */
                     /* find the right while loop */
                     whtemp = whlist;
                     while ( whtemp ) {
-                        if ( whtemp->w_begin == lp )  {
+                        if ( whtemp->w_begin == pgmln ) {
                             break;
                         }
                         whtemp = whtemp->w_next;
                     }
 
                     if ( whtemp == NULL ) {
-                        errormesg(TEXT126, bp->b_bname, getlinenum(bp, lp));
+                        errormesg(TEXT126,
 /*                                "%%Internal While loop error" */
+                                  bp->b_bname, getlnoTEXT(pgmtxt, pgmln));
 
                         goto eabort;
                     }
 
                     /* reset the line pointer back.. */
-                    lp = whtemp->w_end;
+                    pgmln = whtemp->w_end;
 
                     goto onward;
 
@@ -1547,20 +1557,22 @@ nxtscan:        /* on to the next line */
                         eline = token(eline, golabel, SIZEOF(golabel));
                         MTC_dobuf(("golabel: `%s'", STR(golabel)));
                         linlen = STRLEN(golabel);
-                        glp = lforw(hlp);
-                        while ( glp != hlp ) {
-                            if ( (get_lused(glp) >= linlen) &&
-                                 (lgetc(glp, 0) == '*') &&
-                                 (strncmp( ( (char *)ltext(glp) ) + 1, golabel,
-                                           linlen ) == 0) ) {
-                                lp = glp;
+                        pgmgt = pgmtxt->next;
+                        while ( pgmgt != pgmtxt ) {
+                            if ( STRLEN(pgmgt->line) >= linlen      &&
+                                 pgmgt->line[0]      == '*'         &&
+                                 strncmp(pgmgt->line + 1, golabel,
+                                         linlen)     == 0
+                                ) {
+                                pgmln = pgmgt;
 
                                 goto onward;
                             }
-                            glp = lforw(glp);
+                            pgmgt = pgmgt->next;
                         }
-                        errormesg(TEXT127, bp->b_bname, getlinenum(bp, lp));
+                        errormesg(TEXT127,
 /*                                "%%No such label" */
+                                  bp->b_bname, getlnoTEXT(pgmtxt, pgmln));
 
                         goto eabort;
                     }
@@ -1597,21 +1609,24 @@ nxtscan:        /* on to the next line */
                         /* find the right while loop */
                         whtemp = whlist;
                         while ( whtemp ) {
-                            if ( whtemp->w_type == BTWHILE &&whtemp->w_end == lp )  {
+                            if  ( whtemp->w_type == BTWHILE &&
+                                  whtemp->w_end  == pgmln
+                                )   {
                                 break;
                             }
                             whtemp = whtemp->w_next;
                         }
 
                         if ( whtemp == NULL ) {
-                            errormesg(TEXT126, bp->b_bname, getlinenum(bp, lp));
+                            errormesg(TEXT126,
 /*                                    "%%Internal While loop error"  */
+                                      bp->b_bname, getlnoTEXT(pgmtxt, pgmln));
 
                             goto eabort;
                         }
 
                         /* reset the line pointer back.. */
-                        lp = lback(whtemp->w_begin);
+                        pgmln = whtemp->w_begin->prev;
                     }
 
                     goto onward;
@@ -1644,12 +1659,16 @@ nxtscan:        /* on to the next line */
 
         /* check for a command error */
         if ( status != TRUE ) {
+            LINE  *lp = getlineBUFFER(bp, getlnoTEXT(pgmtxt, pgmln));
+
             /* look if buffer is showing */
             wp = wheadp;
             while ( wp != NULL ) {
                 if ( wp->w_bufp == bp ) {
                     /* and point it */
-                    wp->w_dotp = lp;
+                    if ( NULL != lp ) {
+                        wp->w_dotp = lp;
+                    }
                     set_w_doto(wp, 0);
                     wp->w_flag |= WFHARD;
                 }
@@ -1657,11 +1676,14 @@ nxtscan:        /* on to the next line */
             }
 
             /* in any case set the buffer . */
-            bp->b_dotp = lp;
+            if ( NULL != lp ) {
+                bp->b_dotp = lp;
+            }
             set_b_doto(bp, 0);
 
-            errormesg(TEXT219, bp->b_bname, getlinenum(bp, lp));
+            errormesg(TEXT219,
 /*                    "%%Macro Failed" */
+                      bp->b_bname, getlnoTEXT(pgmtxt, pgmln));
 
             bp->b_exec -= 1;
             CLROOM(einit);
@@ -1676,11 +1698,11 @@ nxtscan:        /* on to the next line */
 
 onward: /* on to the next line */
         CLROOM(einit);
-        lp = lforw(lp);
+        pgmln = pgmln->next;
         if ( skipflag ) {
             macbug = TRUE;
         }
-    } /* while ( lp != hlp && eexitflag == FALSE )  */
+    } /* while ( pgmln != pgmtxt && eexitflag == FALSE ) */
 
 eexec:  /* exit the current function */
     bp->b_exec -= 1;

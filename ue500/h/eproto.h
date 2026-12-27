@@ -2036,6 +2036,7 @@ EXTERN long   getlnoTEXT  DCL((TEXT *text, TEXT *curln));
  *====================================================================*/
 
 /**********************************************************************/
+EXTERN LINE *           getlineBUFFER DCL((BUFFER *bp, long lno));
 EXTERN int PASCAL NEAR  get_b_doto_ DCL((BUFFER *bp,
                                          CONST char *fnam, int lno));
 #define get_b_doto(bp)        ( get_b_doto_((bp), __FILE__, __LINE__) )
@@ -2268,8 +2269,8 @@ typedef struct VDESC {
  */
 
 typedef struct WHBLOCK {
-    LINE *w_begin;              /* ptr to !while statement */
-    LINE *w_end;                /* ptr to the !endwhile statement*/
+    TEXT *w_begin;              /* ptr to !while statement */
+    TEXT *w_end;                /* ptr to the !endwhile statement*/
     int w_type;                 /* block type */
     struct WHBLOCK *w_next;     /* next while */
 } WHBLOCK;
