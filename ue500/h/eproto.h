@@ -2010,6 +2010,7 @@ EXTERN TEXT * cpyTEXT     DCL((BUFFER *bp));  /* Copy Constructor */
 EXTERN VOID   delTEXT     DCL((TEXT *text));  /* Destructor       */
 EXTERN VOID   appendTEXT  DCL((TEXT *text, CONST char *line, int l));
 EXTERN int    removeTEXT  DCL((TEXT *text));
+EXTERN long   getlnoTEXT  DCL((TEXT *text, TEXT *curln));
 
 /*======================================================================
  *
@@ -3074,7 +3075,6 @@ EXTERN VOID PASCAL NEAR         comp_file DCL((char *name, int *cpos));
 #endif
 EXTERN VOID PASCAL NEAR         comp_proc DCL((char *name, int *cpos));
 EXTERN VOID PASCAL NEAR         ecrypt DCL((char *bptr, unsigned len));
-EXTERN VOID PASCAL NEAR         errormesg DCL((CONST char *mesg, BUFFER *bp, LINE *lp));
 EXTERN VOID PASCAL NEAR         flong_asc DCL((char *buf, int width, long num));
 EXTERN VOID PASCAL NEAR         getdtime DCL((char *ts));
 EXTERN VOID PASCAL NEAR         initchars DCL((void));

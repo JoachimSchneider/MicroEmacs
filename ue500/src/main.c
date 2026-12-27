@@ -130,19 +130,43 @@ static int run_uemacs_test(int argc, char *argv[])
 #else
 #if ( 1 )
     TEXT  *text = newTEXT();
-    TEXT  *next = NULL;
+    TEXT  *node = NULL;
     int   i     = 0;
 
     while ( ++i < argc )  {
         appendTEXT(text, argv[i], 0);
     }
+
+    node  = text->next;
+    while ( node != text )  {
+        fprintf(stdout, "%03ld: <%s>\n", getlnoTEXT(text, node),
+                node->line);
+        node  = node->next;
+    }
+
+    node  = text->prev;
+    while ( node != text )  {
+        fprintf(stdout, "%03ld: <%s>\n", getlnoTEXT(text, node),
+                node->line);
+        node  = node->prev;
+    }
+
     removeTEXT(text);
 
-    next  = text->next;
-    while ( next != text )  {
-        fprintf(stdout, "<%s>\n", next->line);
-        next  = next->next;
+    node  = text->next;
+    while ( node != text )  {
+        fprintf(stdout, "%03ld: <%s>\n", getlnoTEXT(text, node),
+                node->line);
+        node  = node->next;
     }
+
+    node  = text->prev;
+    while ( node != text )  {
+        fprintf(stdout, "%03ld: <%s>\n", getlnoTEXT(text, node),
+                node->line);
+        node  = node->prev;
+    }
+
     delTEXT(text);
 
     return 0;

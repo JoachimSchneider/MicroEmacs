@@ -133,7 +133,10 @@ static struct BUFFER  *bstore = NULL;   /* buffer to store macro text */
 /*====================================================================*/
 static VOID PASCAL NEAR freewhile_ DCL((WHBLOCK **wpp));
 #define                 freewhile(wp)   ( freewhile_(&(wp)) )
-static int PASCAL NEAR  debug DCL((BUFFER *bp, char *eline, int *skipflag));
+static int PASCAL NEAR  debug DCL((BUFFER *bp, char *eline,
+                                   int *skipflag));
+static VOID PASCAL NEAR errormesg DCL((CONST char *mesg,
+                                       CONST char *bname, long lno));
 /*====================================================================*/
 
 
@@ -1189,7 +1192,7 @@ int PASCAL NEAR dobuf_ P3_(BUFFER *, bp /* buffer to execute */,
             whtemp = (WHBLOCK *)ROOM( SIZEOF (WHBLOCK) );
             if ( whtemp == NULL ) {
 noram:
-                errormesg(TEXT119, bp, lp);
+                errormesg(TEXT119, bp->b_bname, getlinenum(bp, lp));
 /*                        "%%Out of memory during while scan" */
 failexit:       freewhile(scanner);
 
@@ -1205,7 +1208,7 @@ failexit:       freewhile(scanner);
         /* One might also use `strstart("!break", eline)' here */
         if ( strstart("!br", eline) ) {
             if ( scanner == NULL ) {
-                errormesg(TEXT120, bp, lp);
+                errormesg(TEXT120, bp->b_bname, getlinenum(bp, lp));
 /*                        "%%!BREAK outside of any !WHILE loop" */
 
                 goto failexit;
@@ -1222,7 +1225,7 @@ failexit:       freewhile(scanner);
         /* if it is an endwhile directive, record the spot... */
         if ( strstart("!endw", eline) ) {
             if ( scanner == NULL ) {
-                errormesg(TEXT121, bp, lp);
+                errormesg(TEXT121, bp->b_bname, getlinenum(bp, lp));
 /*                        "%%!ENDWHILE with no preceding !WHILE" */
 
                 goto failexit;
@@ -1244,7 +1247,7 @@ nxtscan:        /* on to the next line */
 
     /* while and endwhile should match! */
     if ( scanner != NULL ) {
-        errormesg(TEXT122, bp, lp);
+        errormesg(TEXT122, bp->b_bname, getlinenum(bp, lp));
 /*                "%%!WHILE with no matching !ENDWHILE" */
 
         goto failexit;
@@ -1262,7 +1265,8 @@ nxtscan:        /* on to the next line */
     /* allocate a local user variable table */
     ut = (UTABLE *)ROOM( SIZEOF (UTABLE) + num_locals * SIZEOF (UVAR) );
     if ( ut == (UTABLE *)NULL ) {
-        errormesg("%%Out of memory allocating locals", bp, lp);
+        errormesg("%%Out of memory allocating locals", bp->b_bname,
+                  getlinenum(bp, lp));
         bp->b_exec -= 1;
 
         dobuf_RET(FALSE);
@@ -1310,7 +1314,7 @@ nxtscan:        /* on to the next line */
         /* allocate eline and copy macro line to it */
         linlen = get_lused(lp);
         if ( ( einit = eline = ROOM(linlen+1) ) == NULL ) {
-            errormesg(TEXT123, bp, lp);
+            errormesg(TEXT123, bp->b_bname, getlinenum(bp, lp));
 /*                    "%%Out of Memory during macro execution" */
             bp->b_exec -= 1;
 
@@ -1335,7 +1339,7 @@ nxtscan:        /* on to the next line */
         /* only do this if we are debugging */
         if ( macbug && !mstore && (execlevel == 0) )  {
             if ( debug(bp, eline, &skipflag) == FALSE ) {
-                errormesg(TEXT54, bp, lp);
+                errormesg(TEXT54, bp->b_bname, getlinenum(bp, lp));
 /*                        "[Macro aborted]" */
 
                 goto eabort;
@@ -1355,7 +1359,7 @@ nxtscan:        /* on to the next line */
 
             /* and bitch if it's illegal */
             if ( dirnum == NUMDIRS ) {
-                errormesg(TEXT124, bp, lp);
+                errormesg(TEXT124, bp->b_bname, getlinenum(bp, lp));
 /*                        "%%Unknown Directive" */
 
                 goto eabort;
@@ -1378,7 +1382,7 @@ nxtscan:        /* on to the next line */
             /* allocate the space for the line */
             linlen = STRLEN(eline);
             if ( ( mp = lalloc(linlen) ) == NULL )  {
-                errormesg(TEXT125, bp, lp);
+                errormesg(TEXT125, bp->b_bname, getlinenum(bp, lp));
 /*                        "Out of memory while storing macro" */
 
                 goto eabort;
@@ -1391,7 +1395,7 @@ nxtscan:        /* on to the next line */
 
             /* attach the line to the end of the buffer */
             if ( NULL == bstore ) {
-                errormesg(TEXT113, bp, lp);
+                errormesg(TEXT113, bp->b_bname, getlinenum(bp, lp));
 /*                        "Can not create macro"  */
 
                 goto eabort;
@@ -1505,7 +1509,7 @@ nxtscan:        /* on to the next line */
                     }
 
                     if ( whtemp == NULL ) {
-                        errormesg(TEXT126, bp, lp);
+                        errormesg(TEXT126, bp->b_bname, getlinenum(bp, lp));
 /*                                "%%Internal While loop error" */
 
                         goto eabort;
@@ -1555,7 +1559,7 @@ nxtscan:        /* on to the next line */
                             }
                             glp = lforw(glp);
                         }
-                        errormesg(TEXT127, bp, lp);
+                        errormesg(TEXT127, bp->b_bname, getlinenum(bp, lp));
 /*                                "%%No such label" */
 
                         goto eabort;
@@ -1600,7 +1604,7 @@ nxtscan:        /* on to the next line */
                         }
 
                         if ( whtemp == NULL ) {
-                            errormesg(TEXT126, bp, lp);
+                            errormesg(TEXT126, bp->b_bname, getlinenum(bp, lp));
 /*                                    "%%Internal While loop error"  */
 
                             goto eabort;
@@ -1656,7 +1660,7 @@ nxtscan:        /* on to the next line */
             bp->b_dotp = lp;
             set_b_doto(bp, 0);
 
-            errormesg(TEXT219, bp, lp);
+            errormesg(TEXT219, bp->b_bname, getlinenum(bp, lp));
 /*                    "%%Macro Failed" */
 
             bp->b_exec -= 1;
@@ -1712,10 +1716,11 @@ freeut: /* discard the local user variable table */
  * Display a macro execution error along with the buffer and line
  * currently being executed.
  */
-VOID PASCAL NEAR errormesg P3_(CONST char *, mesg, BUFFER *, bp, LINE *, lp)
+VOID PASCAL NEAR errormesg P3_(CONST char *, mesg,
+                               CONST char *, bname, long, lno)
 /* mesg:  Error message to display        */
-/* bp:    Buffer error occured in   AAAA  */
-/* lp:    Line                            */
+/* bname: Name of buffer error occured in */
+/* lno:   Line number                     */
 {
     char buf[NSTRING];
 
@@ -1728,10 +1733,10 @@ VOID PASCAL NEAR errormesg P3_(CONST char *, mesg, BUFFER *, bp, LINE *, lp)
     BUFCAT(buf, mesg);
     BUFCAT(buf, rtrimstr(TEXT229));
 /*                       " in < " */
-    BUFCAT(buf, bp->b_bname);
+    BUFCAT(buf, bname);
     BUFCAT(buf, TEXT230);
 /*              "> at line " */
-    BUFCAT(buf, long_asc( getlinenum(bp, lp)));
+    BUFCAT(buf, long_asc(lno));
     mlforce(buf);
 
     return;

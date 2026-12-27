@@ -3504,6 +3504,25 @@ TEXT  *cpyTEXT P1_(BUFFER *, bp)
     return res;
 }
 
+/* Return line number of curln in text or 0 if not found: */
+long  getlnoTEXT P2_(TEXT *, text, TEXT *, curln)
+{
+    long  res   = 0;
+    TEXT  *node = NULL;
+
+    ASRT(NULL != text);
+    node  = text->next;
+
+    while ( text != node )  {
+        res++;
+        if ( node == curln )  {
+            return res;
+        }
+        node  = node->next;
+    }
+
+    return 0;
+}
 
 /*--------------------------------------------------------------------*/
 

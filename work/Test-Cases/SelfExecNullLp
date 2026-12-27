@@ -1,0 +1,7 @@
+; BOF
+
+; Place Cursor at the beginning or the end of next line and execute this buffer:
+insert-string A
+
+
+; EOF
