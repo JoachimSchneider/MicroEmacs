@@ -1,0 +1,11 @@
+# SOF
+
+
+[2026-12-28.00]
+
+The error was resolved by copying the buffer's circular text buffer to
+a TEXT structure.
+
+
+
+# EOF

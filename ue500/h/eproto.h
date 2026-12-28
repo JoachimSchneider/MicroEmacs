@@ -2036,7 +2036,6 @@ EXTERN long   getlnoTEXT  DCL((TEXT *text, TEXT *curln));
  *====================================================================*/
 
 /**********************************************************************/
-EXTERN LINE *           getlineBUFFER DCL((BUFFER *bp, long lno));
 EXTERN int PASCAL NEAR  get_b_doto_ DCL((BUFFER *bp,
                                          CONST char *fnam, int lno));
 #define get_b_doto(bp)        ( get_b_doto_((bp), __FILE__, __LINE__) )
@@ -2739,6 +2738,7 @@ EXTERN KEYTAB *                 getbind DCL((int c));
 EXTERN LINE * PASCAL NEAR       lalloc DCL((int used));
 EXTERN LINE * PASCAL NEAR       mouseline DCL((EWINDOW *wp, int row));
 EXTERN long PASCAL NEAR         getlinenum DCL((BUFFER *bp, LINE *sline));
+EXTERN LINE *                   getlineBUFFER DCL((BUFFER *bp, long lno));
 EXTERN int PASCAL NEAR          addkey DCL((unsigned char * seq, int fn));
 EXTERN int PASCAL NEAR          addkeymap DCL((int f, int n));
 EXTERN int PASCAL NEAR          adjustmode DCL((int kind, int global));

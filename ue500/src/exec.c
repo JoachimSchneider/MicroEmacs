@@ -1089,31 +1089,32 @@ int PASCAL NEAR execbuf P2_(int, f, int, n)
 int PASCAL NEAR dobuf_ P3_(BUFFER *, bp /* buffer to execute */,
                            CONST char *, file, int, line)
 {
-    REGISTER int  status      = 0;    /* status return */
-    LINE          *mp         = NULL; /* Macro line storage temp */
-    int           dirnum      = 0;    /* directive index */
-    int           linlen      = 0;    /* length of line to execute */
-    int           i           = 0;    /* index */
-    int           force       = 0;    /* force TRUE result? */
-    EWINDOW       *wp         = NULL; /* ptr to windows to scan */
-    WHBLOCK       *whlist     = NULL; /* ptr to !WHILE list */
-    WHBLOCK       *scanner    = NULL; /* ptr during scan */
-    WHBLOCK       *whtemp     = NULL; /* temporary ptr to a WHBLOCK */
-    char          *einit      = NULL; /* initial value of eline */
-    char          *eline      = NULL; /* text of line to execute */
-    char          tkn[NSTRING];       /* buffer to evaluate an expresion in */
-    int           num_locals  = 0;    /* number of local variables used in
-                                       * procedure  */
-    UTABLE        *ut         = NULL; /* new local user variable table */
+    REGISTER int  status      = 0;    /* status return                */
+    LINE          *mp         = NULL; /* Macro line storage temp      */
+    int           dirnum      = 0;    /* directive index              */
+    int           linlen      = 0;    /* length of line to execute    */
+    int           i           = 0;    /* index                        */
+    int           force       = 0;    /* force TRUE result?           */
+    EWINDOW       *wp         = NULL; /* ptr to windows to scan       */
+    WHBLOCK       *whlist     = NULL; /* ptr to !WHILE list           */
+    WHBLOCK       *scanner    = NULL; /* ptr during scan              */
+    WHBLOCK       *whtemp     = NULL; /* temporary ptr to a WHBLOCK   */
+    char          *einit      = NULL; /* initial value of eline       */
+    char          *eline      = NULL; /* text of line to execute      */
+    char          tkn[NSTRING];       /* buffer to evaluate an
+                                       * expresion in                 */
+    int           num_locals  = 0;    /* number of local variables
+                                       * used in procedure            */
+    UTABLE        *ut         = NULL; /* new local user variable tab  */
     int           skipflag    = 0;    /* are we skipping debugging a
-                                       * function?  */
-    PARG          *cur_arg    = NULL; /* current argument being filled */
-    VDESC         vd;                 /* variable num/type */
-    char          value[NSTRING];     /* evaluated argument */
-    char          sav_estr[NSTRING];  /* `execstr' before directive */
-    TEXT          *pgmtxt     = NULL; /* program text */
-    TEXT          *pgmln      = NULL; /* program line to execute */
-    TEXT          *pgmgt      = NULL; /* program line to goto */
+                                       * function?                    */
+    PARG          *cur_arg    = NULL; /* current arg being filled     */
+    VDESC         vd;                 /* variable num/type            */
+    char          value[NSTRING];     /* evaluated argument           */
+    char          sav_estr[NSTRING];  /* `execstr' before directive   */
+    TEXT          *pgmtxt     = NULL; /* pgm text (header node)       */
+    TEXT          *pgmln      = NULL; /* pgm line to execute: InstPtr */
+    TEXT          *pgmgt      = NULL; /* pgm line to goto             */
 
     dobuf_RET_INIT;
 
@@ -1143,6 +1144,25 @@ int PASCAL NEAR dobuf_ P3_(BUFFER *, bp /* buffer to execute */,
     /* we are not skipping a function yet (for the debugger) */
     skipflag = FALSE;
 
+    /*==================================================================
+     * We need to copy the program text to a (temporary) TEXT buffer to
+     * be able to use `execute-buffer' without restrictions:
+     *
+     * Otherwise the MicroEMACS would crash if one loads the following
+     * program and executes it while it is the current buffer:
+     *------------------------------------------------------------------
+     * ; BOF
+     *
+     * ; Place Cursor at the beginning or the end of next line and
+     * ; execute this buffer:
+     * insert-string A
+     *
+     *
+     * ; EOF
+     *------------------------------------------------------------------
+     * The program modifies it's own buffer and changes the circular
+     * line buffer when the program lines are large enough.
+     *================================================================*/
     /* scan the buffer to execute, building WHILE header blocks and counting
      * local variables */
     pgmtxt  = cpyTEXT(bp);
@@ -1242,7 +1262,7 @@ failexit:       freewhile(scanner);
                 whlist = scanner;
                 scanner = scanner->w_next;
                 whlist->w_next = whtemp;
-            } while (whlist->w_type == BTBREAK);
+            } while ( whlist->w_type == BTBREAK );
         }
 
 nxtscan:        /* on to the next line */
@@ -1261,7 +1281,8 @@ nxtscan:        /* on to the next line */
     /* let the first command inherit the flags from the last one..*/
     thisflag = lastflag;
 
-    /* remember we need room for the procedure arguments among the locals */
+    /* remember we need room for the procedure arguments among
+     * the locals */
     if ( bp->b_numargs == NOTPROC ) {
         bp->b_numargs = 0;
     }
@@ -1288,7 +1309,9 @@ nxtscan:        /* on to the next line */
     while ( cur_arg != (PARG *)NULL ) {
         /* When interactive ask for argument names */
         /* Here `execstr' gets modified by eating the arguments */
-        if ( (status = mlreply("Argument: ", value, NSTRING)) != TRUE ) {
+        if ( (status = mlreply("Argument: ", value, NSTRING))
+                != TRUE ) {
+
             dobuf_RET(status);
         }
 
@@ -1317,7 +1340,7 @@ nxtscan:        /* on to the next line */
     while ( pgmln != pgmtxt && eexitflag == FALSE ) {
         /* allocate eline and copy macro line to it */
         linlen = STRLEN(pgmln->line);
-        if ( ( einit = eline = ROOM(linlen + 1) ) == NULL ) {
+        if ( (einit = eline = ROOM(linlen + 1)) == NULL ) {
             errormesg(TEXT123,
 /*                    "%%Out of Memory during macro execution" */
                       bp->b_bname, getlnoTEXT(pgmtxt, pgmln));
@@ -1358,7 +1381,9 @@ nxtscan:        /* on to the next line */
             /* Find out which directive this is */
             ++eline;
             for ( dirnum = 0; dirnum < NUMDIRS; dirnum++ )  {
-                if ( strncmp(eline, dname[dirnum], dname_len[dirnum]) == 0 )  {
+                if  ( strncmp(eline, dname[dirnum], dname_len[dirnum])
+                      == 0
+                    )   {
                     break;
                 }
             }
@@ -1388,7 +1413,7 @@ nxtscan:        /* on to the next line */
         if ( mstore ) {
             /* allocate the space for the line */
             linlen = STRLEN(eline);
-            if ( ( mp = lalloc(linlen) ) == NULL )  {
+            if ( (mp = lalloc(linlen)) == NULL )  {
                 errormesg(TEXT125,
 /*                        "Out of memory while storing macro" */
                           bp->b_bname, getlnoTEXT(pgmtxt, pgmln));

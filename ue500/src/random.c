@@ -117,36 +117,6 @@ int PASCAL NEAR showcpos P2_(int, f, int, n)
     return (TRUE);
 }
 
-/* GETLINENUM:
- *
- * Get the a line number
- */
-long PASCAL NEAR getlinenum P2_(BUFFER *, bp, LINE *, sline)
-/* bp:    Buffer to get current line from */
-/* sline: Line to search for              */
-{
-    REGISTER LINE *lp       = NULL;       /* current line             */
-    REGISTER long numlines  = 0;          /* # of lines before point  */
-
-    /* starting at the beginning of the buffer */
-    lp = lforw(bp->b_linep);
-
-    /* start counting lines */
-    numlines = 0;
-    while ( lp != bp->b_linep ) {
-        /* if we are on the current line, record it */
-        if ( lp == sline )  {
-            break;
-        }
-        ++numlines;
-        lp = lforw(lp);
-    }
-
-    /* and return the resulting count */
-    return numlines + 1;
-}
-
-
 /* GETCCOL:
  *
  * Return current column.  Stop at first non-blank given TRUE argument.
@@ -3529,6 +3499,36 @@ long  getlnoTEXT P2_(TEXT *, text, TEXT *, curln)
 /*--------------------------------------------------------------------*/
 /* Helper routines related to buffers                                 */
 /*--------------------------------------------------------------------*/
+
+/* GETLINENUM:
+ *
+ * Get the a line number
+ */
+long PASCAL NEAR getlinenum P2_(BUFFER *, bp, LINE *, sline)
+/* bp:    Buffer to get current line from */
+/* sline: Line to search for              */
+{
+    REGISTER LINE *lp       = NULL;       /* current line             */
+    REGISTER long numlines  = 0;          /* # of lines before point  */
+
+    /* starting at the beginning of the buffer */
+    lp = lforw(bp->b_linep);
+
+    /* start counting lines */
+    numlines = 0;
+    while ( lp != bp->b_linep ) {
+        /* if we are on the current line, record it */
+        if ( lp == sline )  {
+            break;
+        }
+        ++numlines;
+        lp = lforw(lp);
+    }
+
+    /* and return the resulting count */
+    return numlines + 1;
+}
+
 LINE *  getlineBUFFER P2_(BUFFER *, bp, long, lno)
 {
     LINE  *res  = NULL;
